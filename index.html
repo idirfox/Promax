@@ -130,11 +130,11 @@ function ords(){$('#main').innerHTML=[...S.ord].reverse().map(o=>oc(o,1)).join('
 function inv(){
  const P=[...new Set(S.items.map(i=>i.c[2]))].sort(),B=[...new Set(S.items.map(i=>i.c[0]))].sort(),Q=[...new Set(S.items.map(i=>i.c[1]))].sort();
  $('#main').innerHTML=`<input id="q" placeholder="🔍 ابحث: مثال S23 ULTRA" value="${esc(S.q)}">${chips('cp',P,S.pt)}${chips('cb',B,S.br)}${chips('cq',Q,S.ql)}
- <div class="row" style="margin:6px 0"><label class="row mu"><input type="checkbox" id="av" ${S.av?'checked':''} style="width:auto;margin:0"> المتوفر فقط</label><span class="mu" id="ct" style="flex:1"></span><button class="btn s" id="sh">إرسال القائمة</button></div><div id="ls"></div>`;
+ <div class="row" style="margin:6px 0"><label class="row mu"><input type="checkbox" id="av" ${S.av?'checked':''} style="width:auto;margin:0"> المتوفر فقط</label><span class="mu" id="ct" style="flex:1"></span>${S.role==='a'?'<button class="btn s" id="sh">إرسال القائمة</button>':''}</div><div id="ls"></div>`;
  $('#q').oninput=e=>{S.q=e.target.value;S.n=80;ls()};$('#av').onchange=e=>{S.av=e.target.checked;S.n=80;ls()};
  for(const[id,k]of[['cp','pt'],['cb','br'],['cq','ql']])$('#'+id).onclick=e=>{const v=e.target.dataset.v;if(v==null)return;S[k]=v;S.n=80;[...e.currentTarget.children].forEach(c=>c.classList.toggle('on',c.dataset.v===v));ls()};
- $('#sh').onclick=share;$('#ls').onclick=e=>{const b=e.target.closest('[data-a]');if(b)add(b.dataset.a)};ls()}
-function ls(){const L=filt(),adm=S.role==='a';$('#ct').textContent=L.length+' سلعة'+(S.upd?' • آخر تحديث '+S.upd:'');
+ if($('#sh'))$('#sh').onclick=share;$('#ls').onclick=e=>{const b=e.target.closest('[data-a]');if(b)add(b.dataset.a)};ls()}
+function ls(){const L=filt(),adm=S.role==='a';$('#ct').textContent=L.length+' سلعة'+(adm&&S.upd?' • آخر تحديث '+S.upd:'');
  $('#ls').innerHTML=L.slice(0,S.n).map(i=>`<div class="it"><span style="font-size:26px">${i.c[3]}</span><div class="n">${esc(i.nm)}<small>${esc(i.c[2])} • ${esc(i.c[0])} • ${esc(i.c[1])}${adm?' • PA '+fmt(i.pa)+' / جملة '+fmt(i.pr):''}</small></div><div style="text-align:center"><div class="pc">${fmt(pv(i))} دج</div><span class="q ${i.sk>0?'':'z'}">${i.sk>0?'الكمية: '+i.sk:'نفدت'}</span>${!adm&&i.sk>0?`<br><button class="btn s" data-a="${esc(i.bc)}" style="margin-top:4px">+ سلة</button>`:''}</div></div>`).join('')+(L.length>S.n?'<button class="btn g" style="width:100%" id="mr">عرض المزيد</button>':'')||'<p class="mu">لا توجد نتائج</p>';
  const m=$('#mr');if(m)m.onclick=()=>{S.n+=80;ls()}}
 async function share(){const L=filt().filter(i=>i.sk>0).slice(0,300);if(!L.length)return toast('لا توجد سلع متوفرة');
