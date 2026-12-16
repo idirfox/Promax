@@ -66,13 +66,16 @@ function start(){const adm=S.role==='a';
  if(adm)listen(db.collection('customers'),q=>{S.cust=q.docs.map(d=>({uid:d.id,...d.data()}));refresh('cu')});
  else listen(db.doc('customers/'+uid),d=>{if(!d.exists||d.data().b){notice='حسابك محظور، تواصل مع المحل';auth.signOut()}})}
 async function enter(user){if(!user){stop();return login()}
- try{uid=user.uid;const a=await db.doc('admins/'+uid).get();
+ const say=t=>{notice=t;const g=$('#go');if(g){g.disabled=false;g.textContent='دخول';g.parentElement.lastElementChild.textContent=t}};
+ say('تم قبول كلمة المرور، جارٍ الاتصال بقاعدة البيانات…');
+ const late=setTimeout(()=>say('قاعدة البيانات Firestore لا ترد. تأكد أنك أنشأتها. UID: '+user.uid),12000);
+ try{uid=user.uid;const a=await db.doc('admins/'+uid).get();clearTimeout(late);notice='';
   if(a.exists){S.role='a';S.user=null}
   else{const c=await db.doc('customers/'+uid).get();
    if(!c.exists||c.data().b){notice=user.email.endsWith('@promax.app')?'هذا الحساب محظور أو محذوف':'حساب غير مسجل كمدير. معرّف المستخدم (UID): '+uid;return auth.signOut()}
    S.role='c';S.user=c.data().u;S.cart=st.get('cart:'+S.user)||{}}
   S.sa=false;S.tab='inv';start();home()}
- catch(e){login();fail(e)}}
+ catch(e){clearTimeout(late);notice='خطأ Firestore: '+(e.code||'')+' '+e.message+' — UID: '+user.uid;login();fail(e)}}
 function load(){applyCfg();login();
  if(!window.firebase)return toast('تعذّر تحميل التطبيق، تحقق من الإنترنت');
  firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();
@@ -89,8 +92,9 @@ function login(){document.body.style.touchAction='none';const a=S.sa;
  if(a)$('#bk').onclick=()=>{S.sa=false;login()};
  $('#go').onclick=async()=>{if(!auth)return toast('تحقق من الإنترنت ثم أعد فتح التطبيق');notice='';const u=$('#u').value.trim().toLowerCase();
   const g=$('#go');g.disabled=true;g.textContent='جارٍ الدخول…';
-  const slow=setTimeout(()=>{g.disabled=false;g.textContent='دخول';toast('لا رد من الخادم: افتح التطبيق من رابط https لا من واتساب')},15000);
-  try{await auth.signInWithEmailAndPassword(a?u:mail(u),$('#p').value)}catch(e){toast(e.code==='auth/network-request-failed'?'تحقق من الإنترنت':e.code==='auth/operation-not-allowed'?'فعّل E-mail/Mot de passe في Firebase':'بيانات الدخول خاطئة ('+e.code+')');clearTimeout(slow);g.disabled=false;g.textContent='دخول'}}}
+  const slow=setTimeout(()=>{g.disabled=false;g.textContent='دخول';toast('لا رد من خدمة Authentication، تحقق من الإنترنت')},15000);
+  try{await auth.signInWithEmailAndPassword(a?u:mail(u),$('#p').value)}catch(e){toast(e.code==='auth/network-request-failed'?'تحقق من الإنترنت':e.code==='auth/operation-not-allowed'?'فعّل E-mail/Mot de passe في Firebase':'بيانات الدخول خاطئة ('+e.code+')')}
+  clearTimeout(slow);if(g.isConnected&&!auth.currentUser){g.disabled=false;g.textContent='دخول'}}}
 function filt(){const q=S.q.toUpperCase().trim();return S.items.filter(i=>(S.br==='الكل'||i.c[0]===S.br)&&(S.ql==='الكل'||i.c[1]===S.ql)&&(S.pt==='الكل'||i.c[2]===S.pt)&&(!S.av||i.sk>0)&&(!q||q.split(/\s+/).every(w=>i.nm.toUpperCase().includes(w)||i.bc.includes(w))))}
 function chips(id,L,cur){return`<div class="ch" id="${id}">${['الكل',...L].map(x=>`<span class="${x===cur?'on':''}" data-v="${esc(x)}">${esc(x)}</span>`).join('')}</div>`}
 function home(){document.body.style.touchAction='';
